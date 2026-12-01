@@ -1,0 +1,55 @@
+
+name: Terraform Destroy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-production
+  cancel-in-progress: false
+
+jobs:
+  terraform-destroy:
+    name: Terraform Destroy
+    runs-on: ubuntu-latest
+
+    environment: terraform-destroy-approval
+
+    defaults:
+      run:
+        working-directory: examples/basic
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_IN_AUTOMATION: true
+
+    steps:
+      - name: Checkout Private Repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Destroy Plan
+        run: terraform plan -destroy -input=false -out=tfplan
+
+      - name: Display Destroy Plan
+        run: terraform show -no-color tfplan
+
+      - name: Terraform Destroy
+        run: terraform apply -input=false -auto-approve tfplan
