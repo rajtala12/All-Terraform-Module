@@ -145,3 +145,12 @@ output "file_system_access_points" {
   description = "Map of file system access points created and their attributes, keyed by file system and then by access point"
   value       = { for k, v in module.s3_file_system : k => v.access_points }
 }
+
+output "bucket_arn" {
+  value = aws_s3_bucket.this[0].arn
+}
+ 
+output "bucket_regional_domain_name" {
+  value = aws_s3_bucket.this[0].bucket_regional_domain_name
+}
+ 
